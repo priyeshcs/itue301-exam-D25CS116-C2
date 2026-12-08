@@ -52,7 +52,7 @@ router.patch('/:id/cancel', authGuard, authorize('patient'), async (req, res) =>
   const appointment = await Appointment.findOneAndUpdate(
     { _id: existing._id, patientId: req.user.id, status: 'booked' },
     { status: 'cancelled' },
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
   ).populate('doctorId', 'name specialization');
   if (!appointment) {
     return res.status(400).json({ success: false, message: 'Only booked appointments can be cancelled.' });
@@ -69,7 +69,7 @@ router.patch('/:id/status', authGuard, authorize('doctor'), async (req, res) => 
   const appointment = await Appointment.findOneAndUpdate(
     { _id: req.params.id, status: visitProgress[targetIndex - 1] },
     { status },
-    { new: true, runValidators: true }
+    { returnDocument: 'after', runValidators: true }
   );
   if (!appointment) {
     const exists = await Appointment.exists({ _id: req.params.id });

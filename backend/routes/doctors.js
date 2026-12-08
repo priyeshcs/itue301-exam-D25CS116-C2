@@ -27,7 +27,7 @@ router.patch('/:id', authGuard, authorize('doctor'), async (req, res) => {
   }
   const doctor = await Doctor.findByIdAndUpdate(req.params.id, [
     { $set: { isAvailable: suppliedAvailability ?? { $not: ['$isAvailable'] } } }
-  ], { new: true, updatePipeline: true });
+  ], { returnDocument: 'after', updatePipeline: true });
   if (!doctor) return res.status(404).json({ success: false, message: 'Doctor not found.' });
   cacheVersion++;
   cache.del(doctorsKey);
