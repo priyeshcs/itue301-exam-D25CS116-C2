@@ -4,6 +4,7 @@ const Appointment = require('../models/Appointment');
 const Doctor = require('../models/Doctor');
 const authGuard = require('../middleware/authGuard');
 const authorize = require('../middleware/authorize');
+const requireDoctorProfile = require('../middleware/requireDoctorProfile');
 const validateAppointment = require('../middleware/validateAppointment');
 const appointmentEvents = require('../events/appointmentEvents');
 const { visitProgress } = require('../config/appointments');
@@ -42,6 +43,13 @@ router.get('/my', authGuard, authorize('patient'), async (req, res) => {
   res.json({ success: true, appointments });
 });
 
+router.get('/doctor', authGuard, authorize('doctor'), requireDoctorProfile, async (req, res) => {
+  const appointments = await Appointment.find({ doctorId: req.doctorId })
+    .sort({ date: 1, timeSlot: 1 })
+    .populate('patientId', 'name');
+  res.json({ success: true, appointments });
+});
+
 router.patch('/:id/cancel', authGuard, authorize('patient'), async (req, res) => {
   const existing = await Appointment.findById(req.params.id);
   if (!existing) return res.status(404).json({ success: false, message: 'Appointment not found.' });
@@ -60,19 +68,19 @@ router.patch('/:id/cancel', authGuard, authorize('patient'), async (req, res) =>
   res.json({ success: true, appointment });
 });
 
-router.patch('/:id/status', authGuard, authorize('doctor'), async (req, res) => {
+router.patch('/:id/status', authGuard, authorize('doctor'), requireDoctorProfile, async (req, res) => {
   const { status } = req.body || {};
   const targetIndex = visitProgress.indexOf(status);
   if (targetIndex < 1) {
     return res.status(400).json({ success: false, message: 'Choose a valid next status.' });
   }
   const appointment = await Appointment.findOneAndUpdate(
-    { _id: req.params.id, status: visitProgress[targetIndex - 1] },
+    { _id: req.params.id, doctorId: req.doctorId, status: visitProgress[targetIndex - 1] },
     { status },
     { returnDocument: 'after', runValidators: true }
   );
   if (!appointment) {
-    const exists = await Appointment.exists({ _id: req.params.id });
+    const exists = await Appointment.exists({ _id: req.params.id, doctorId: req.doctorId });
     if (!exists) return res.status(404).json({ success: false, message: 'Appointment not found.' });
     return res.status(400).json({ success: false, message: 'Appointments must move forward one step at a time.' });
   }

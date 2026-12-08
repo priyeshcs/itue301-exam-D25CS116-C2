@@ -9,6 +9,7 @@ import BookAppointmentPage from './pages/BookAppointmentPage';
 import MyAppointmentsPage from './pages/MyAppointmentsPage';
 import './styles.css';
 
+const AdminPanel = lazy(() => import('./pages/AdminPanel'));
 const DoctorPanel = lazy(() => import('./pages/DoctorPanel'));
 
 createRoot(document.getElementById('root')).render(
@@ -17,7 +18,7 @@ createRoot(document.getElementById('root')).render(
       <NavBar />
       <Routes>
         <Route path="/" element={<LoginPage />} />
-        <Route element={<ProtectedRoute />}>
+        <Route element={<ProtectedRoute role="patient" />}>
           <Route path="/book" element={<BookAppointmentPage />} />
           <Route path="/my-appointments" element={<MyAppointmentsPage />} />
         </Route>
@@ -25,6 +26,13 @@ createRoot(document.getElementById('root')).render(
           <Route path="/doctor" element={
             <Suspense fallback={<main className="page"><p className="notice" role="status">Loading doctor tools…</p></main>}>
               <DoctorPanel />
+            </Suspense>
+          } />
+        </Route>
+        <Route element={<ProtectedRoute role="admin" />}>
+          <Route path="/admin" element={
+            <Suspense fallback={<main className="page"><p className="notice" role="status">Loading admin dashboard…</p></main>}>
+              <AdminPanel />
             </Suspense>
           } />
         </Route>
